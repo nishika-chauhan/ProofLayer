@@ -1,0 +1,23 @@
+[toolchain]
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+registry = "7MHaBvsqpUX8GnVpBqPJHxdPZxrfqpgxWWRbjTDwyNew"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "pnpm run test"
+
+[[test.genesis]]
+address = "22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG"
+program = "tests/fixtures/sas.so"
+upgradeable = false

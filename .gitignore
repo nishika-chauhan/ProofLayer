@@ -1,0 +1,7 @@
+.anchor/
+.DS_Store
+target/
+test-ledger/
+node_modules/
+**/*.rs.bk
+.env
