@@ -1,0 +1,50 @@
+{
+  "installationId": 555001,
+  "actorGithubId": 88001,
+  "repos": [
+    {
+      "repoId": 990101,
+      "name": "solana-pilot-core",
+      "fullName": "prooflayer-pilot/solana-pilot-core"
+    },
+    {
+      "repoId": 990102,
+      "name": "solana-pilot-sdk",
+      "fullName": "prooflayer-pilot/solana-pilot-sdk"
+    }
+  ],
+  "maintainers": [
+    {
+      "githubUserId": 88001,
+      "login": "pilot-lead",
+      "permission": "admin"
+    },
+    {
+      "githubUserId": 88002,
+      "login": "pilot-reviewer",
+      "permission": "maintain"
+    }
+  ],
+  "endorsements": [
+    {
+      "repoId": 990101,
+      "repoFullName": "prooflayer-pilot/solana-pilot-core",
+      "installationId": 555001,
+      "prNumber": 14,
+      "kind": "Security",
+      "note": "Hardened account owner validation",
+      "endorserGithubId": 88001,
+      "endorserLogin": "pilot-lead"
+    },
+    {
+      "repoId": 990102,
+      "repoFullName": "prooflayer-pilot/solana-pilot-sdk",
+      "installationId": 555001,
+      "prNumber": 27,
+      "kind": "Test",
+      "note": "Added PDA fuzz and negative signers coverage",
+      "endorserGithubId": 88002,
+      "endorserLogin": "pilot-reviewer"
+    }
+  ]
+}
