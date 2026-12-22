@@ -1,0 +1,11 @@
+ALTER TABLE contributions
+  ADD COLUMN IF NOT EXISTS visibility_state TEXT NOT NULL DEFAULT 'unclaimed';
+
+ALTER TABLE contributions
+  ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ;
+
+ALTER TABLE wallet_links
+  ADD COLUMN IF NOT EXISTS message TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE wallet_links
+  ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
