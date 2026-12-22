@@ -7,6 +7,7 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
   registry:
@@ -14,21 +15,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Rust toolchains
+      - name: Install Rust 1.79.0 toolchain
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: stable
+          toolchain: "1.79.0"
           components: clippy, rustfmt
-
-      - name: Install nightly-2024-06-10 for Anchor 0.30 IDL build
-        run: |
-          rustup toolchain install nightly-2024-06-10 --component rust-src
-          rustup toolchain link nightly "$(rustup run nightly-2024-06-10 rustc --print sysroot)"
 
       - name: Install Solana CLI 1.18.17
         run: |
-          sh -c "$(curl -sSfL https://release.solana.com/v1.18.17/install)"
+          sh -c "$(curl -sSfL https://release.anza.xyz/v1.18.17/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+          mkdir -p "$HOME/.config/solana"
+          "$HOME/.local/share/solana/install/active_release/bin/solana-keygen" new \
+            --no-bip39-passphrase --silent --outfile "$HOME/.config/solana/id.json"
 
       - name: Install Anchor CLI 0.30.1
         run: |
@@ -47,14 +46,91 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck tests
+      - name: Typecheck root tests
         run: pnpm exec tsc --noEmit
 
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
 
-      - name: Anchor build
-        run: anchor build
+      - name: Anchor build (--no-idl)
+        run: anchor build --no-idl
 
-      - name: Anchor test (LiteSVM + Local Validator with SAS)
-        run: anchor test
+      - name: Registry LiteSVM tests
+        run: pnpm run test:litesvm
+
+      - name: Registry Local Validator + SAS tests
+        run: |
+          rm -rf /tmp/prooflayer-ci-ledger
+          solana-test-validator \
+            --reset \
+            --quiet \
+            --ledger /tmp/prooflayer-ci-ledger \
+            --bpf-program 22zoJMtdu4tQc2PzL74ZUT7FrwgB1Udec8DdW4yw4BdG tests/fixtures/sas.so \
+            --bpf-program 7MHaBvsqpUX8GnVpBqPJHxdPZxrfqpgxWWRbjTDwyNew target/deploy/registry.so &
+          VAL_PID=$!
+          trap "kill $VAL_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if solana cluster-version --url http://127.0.0.1:8899 >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          ANCHOR_PROVIDER_URL=http://127.0.0.1:8899 pnpm run test:validator
+
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js and pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, build, and test apps/api
+        run: |
+          pnpm --filter @prooflayer/api typecheck
+          pnpm --filter @prooflayer/api build
+          pnpm --filter @prooflayer/api test
+
+      - name: Run pilot kit dry-runs
+        run: |
+          pnpm --filter @prooflayer/api exec tsx ../../scripts/pilot/seed-test-org.ts --dry-run --manifest ../../scripts/pilot/pilot-org.example.json
+          pnpm --filter @prooflayer/api exec tsx ../../scripts/pilot/bulk-endorse.ts --dry-run --input ../../scripts/pilot/pilot-org.example.json
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js and pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @prooflayer/web exec playwright install --with-deps chromium
+
+      - name: Typecheck and build apps/web
+        run: |
+          pnpm --filter @prooflayer/web typecheck
+          pnpm --filter @prooflayer/web build
+
+      - name: Run apps/web Playwright tests
+        run: pnpm --filter @prooflayer/web test:e2e

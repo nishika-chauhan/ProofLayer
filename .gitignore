@@ -3,5 +3,13 @@
 target/
 test-ledger/
 node_modules/
+dist/
+.next/
+apps/web/next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
 **/*.rs.bk
 .env
+.env.*
+!.env.example
