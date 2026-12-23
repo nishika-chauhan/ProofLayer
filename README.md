@@ -43,13 +43,14 @@ ProofLayer is an **opt-in, maintainer-verified contribution record** that follow
 
 ### Prerequisites
 
-- **Node.js `>= 22`** and **`pnpm >= 10`** (for API, Web, TypeScript tests, and pilot kit)
+- **Node.js `>= 24`** (Node `24` LTS recommended; `litesvm@0.8.0` hits `std::bad_alloc` under Node `22.24`) and **`pnpm >= 10`** (for API, Web, TypeScript tests, and pilot kit)
 - **Docker & Docker Compose** *(only needed when running the live Postgres-backed API server; tests run offline via `@electric-sql/pglite`)*
-- **Rust `1.79.0`**, **Solana CLI `1.18.17`**, and **Anchor CLI `0.30.1`** *(only needed for building/testing the on-chain Anchor program or running `solana-test-validator`)*:
+- **Rust `stable`**, **Solana CLI `1.18.17`**, and **Anchor CLI `0.30.1`** *(only needed for building/testing the on-chain Anchor program or running `solana-test-validator`)*:
   ```bash
-  rustup toolchain install 1.79.0 --component clippy,rustfmt && rustup default 1.79.0
+  rustup toolchain install stable --component clippy,rustfmt && rustup default stable
   sh -c "$(curl -sSfL https://release.anza.xyz/v1.18.17/install)"
-  cargo install --git https://github.com/coral-xyz/anchor --tag v0.30.1 anchor-cli --locked
+  rustup toolchain install 1.79.0 --profile minimal
+  cargo +1.79.0 install --git https://github.com/coral-xyz/anchor --tag v0.30.1 anchor-cli --locked
   ```
   > *(On Windows, run Rust/Solana/Anchor/Playwright commands inside WSL2 Ubuntu.)*
 
